@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  TENANT
+  OWNER
+  BROKER
+  ADMIN
+}
+
+enum ListingType {
+  RENT
+  SELL
+  PG
+  HOSTEL
+  COMMERCIAL
+}
+
+enum PropertyType {
+  APARTMENT
+  HOUSE
+  VILLA
+  ROOM
+  PG
+  COMMERCIAL
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String   @unique
+  password  String
+  role      UserRole @default(TENANT)
+
+  properties Property[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Property {
+  id            String       @id @default(cuid())
+  title         String
+  description   String?
+
+  listingType   ListingType
+  propertyType  PropertyType
+
+  rentAmount    Decimal?
+
+  city          String
+  locality      String
+
+  latitude      Float?
+  longitude     Float?
+
+  ownerId       String
+  owner         User @relation(fields: [ownerId], references: [id])
+
+  images        PropertyImage[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model PropertyImage {
+  id          String   @id @default(cuid())
+  imageUrl    String
+  isPrimary   Boolean  @default(false)
+
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id])
+
+  createdAt   DateTime @default(now())
+}
