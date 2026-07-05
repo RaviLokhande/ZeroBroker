@@ -1,21 +1,40 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import healthRoutes from "./routes/health.routes";
+import cookieParser from "cookie-parser";
+
+import authRoutes from "./auth/auth.routes";
+import propertyRoutes from "./property/property.routes";
+
+import { sanitizeInput } from "./middlewares/sanitize.middleware";
 
 const app = express();
 
-app.use(express.json());
-app.use(cors());
 app.use(helmet());
 
-app.use("/api", healthRoutes);
+app.use(cors());
+
+app.use(express.json());
+
+app.use(cookieParser());
+
+app.use(sanitizeInput);
 
 app.get("/", (req, res) => {
   res.json({
     success: true,
-    message: "Welcome to ZeroBroker API",
+    message: "ZeroBroker API Running 🚀",
   });
 });
+
+app.use(
+  "/api/v1/auth",
+  authRoutes
+);
+
+app.use(
+  "/api/v1/properties",
+  propertyRoutes
+);
 
 export default app;
