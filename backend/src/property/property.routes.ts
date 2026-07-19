@@ -8,18 +8,29 @@ import {
 import { validate } from "../middlewares/validate.middleware";
 import { authenticate } from "../middlewares/auth.middleware";
 import { authorize } from "../middlewares/authorize.middleware";
+import { upload } from "../config/multer";
 
 const router = Router();
 
 const controller = new PropertyController();
 
 /*
+==========================
 Public Routes
+==========================
 */
 
 router.get(
   "/",
   controller.getAll.bind(controller)
+);
+
+// IMPORTANT:
+// Always place specific routes BEFORE dynamic routes
+
+router.get(
+  "/nearby",
+  controller.nearby.bind(controller)
 );
 
 router.get(
@@ -28,7 +39,9 @@ router.get(
 );
 
 /*
+==========================
 Protected Routes
+==========================
 */
 
 router.post(
@@ -54,4 +67,12 @@ router.delete(
   controller.delete.bind(controller)
 );
 
-export default router;
+router.post(
+  "/:id/images",
+  authenticate,
+  authorize("OWNER", "ADMIN"),
+  upload.array("images", 10),
+  controller.uploadImages.bind(controller)
+);
+
+export default router;  

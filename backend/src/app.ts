@@ -7,6 +7,9 @@ import authRoutes from "./auth/auth.routes";
 import propertyRoutes from "./property/property.routes";
 
 import { sanitizeInput } from "./middlewares/sanitize.middleware";
+import { errorHandler } from "./middlewares/error.middleware";
+
+import path from "path";
 
 const app = express();
 
@@ -36,5 +39,18 @@ app.use(
   "/api/v1/properties",
   propertyRoutes
 );
+
+app.use(
+  "/uploads",
+  express.static(
+    path.join(
+      process.cwd(),
+      "src",
+      "uploads"
+    )
+  )
+);
+
+app.use(errorHandler);
 
 export default app;

@@ -4,6 +4,8 @@ import {
   UpdatePropertyDto,
 } from "./property.types";
 
+import { calculateDistance } from "../utils/haversine";
+
 export class PropertyService {
   private repository =
     new PropertyRepository();
@@ -18,9 +20,9 @@ export class PropertyService {
     );
   }
 
-  async getAll() {
-    return this.repository.findAll();
-  }
+async getAll(query: any) {
+    return this.repository.findAll(query);
+}
 
   async getById(id: string) {
     const property =
@@ -84,4 +86,62 @@ export class PropertyService {
 
     return;
   }
+  
+
+  async uploadImages(
+  propertyId: string,
+  ownerId: string,
+  imagePaths: string[]
+) {
+  const property =
+    await this.repository.findById(propertyId);
+
+  if (!property) {
+    throw new Error("Property not found");
+  }
+
+  if (property.ownerId !== ownerId) {
+    throw new Error("Unauthorized");
+  }
+
+  await this.repository.addImages(
+    propertyId,
+    imagePaths
+  );
+
+  return this.repository.findById(propertyId);
+}
+
+async nearby(
+  latitude: number,
+  longitude: number,
+  radius = 10
+) {
+  const properties =
+    await this.repository.getAllCoordinates();
+
+  const nearbyProperties =
+    properties
+      .map((property) => ({
+        ...property,
+        distance: calculateDistance(
+          latitude,
+          longitude,
+          property.latitude!,
+          property.longitude!
+        ),
+      }))
+      .filter(
+        (property) =>
+          property.distance <= radius
+      )
+      .sort(
+        (a, b) =>
+          a.distance - b.distance
+      );
+
+  return nearbyProperties;
+}
+
+
 }

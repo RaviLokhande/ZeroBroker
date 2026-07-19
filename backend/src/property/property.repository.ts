@@ -4,6 +4,10 @@ import {
   UpdatePropertyDto,
 } from "./property.types";
 
+import { buildPropertySearch } from "../utils/search";
+import { getPagination } from "../utils/pagination";
+import { getSort } from "../utils/sort";
+
 export class PropertyRepository {
   create(ownerId: string, data: CreatePropertyDto) {
     return prisma.property.create({
@@ -18,17 +22,59 @@ export class PropertyRepository {
     });
   }
 
-  findAll() {
-    return prisma.property.findMany({
-      include: {
-        owner: true,
-        images: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-  }
+
+async findAll(query: any) {
+  const {
+    skip,
+    take,
+    currentPage,
+    currentLimit,
+  } = getPagination(
+    query.page,
+    query.limit
+  );
+
+  const where = buildPropertySearch(query);
+
+//   where.status = "ACTIVE";
+//   where.isVerified = true;
+
+  const [properties, total] =
+    await Promise.all([
+      prisma.property.findMany({
+        where,
+        skip,
+        take,
+        orderBy: getSort(query.sort),
+        include: {
+          owner: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+            },
+          },
+          images: true,
+        },
+      }),
+
+      prisma.property.count({
+        where,
+      }),
+    ]);
+
+  return {
+    properties,
+    pagination: {
+      total,
+      page: currentPage,
+      limit: currentLimit,
+      totalPages: Math.ceil(
+        total / currentLimit
+      ),
+    },
+  };
+}
 
   findById(id: string) {
     return prisma.property.findUnique({
@@ -61,4 +107,42 @@ export class PropertyRepository {
       },
     });
   }
+
+  async addImages(
+  propertyId: string,
+  imagePaths: string[]
+) {
+  return prisma.propertyImage.createMany({
+    data: imagePaths.map((image, index) => ({
+      propertyId,
+      imageUrl: image,
+      isPrimary: index === 0,
+    })),
+  });
+}
+
+async getAllCoordinates() {
+  return prisma.property.findMany({
+    where: {
+      latitude: {
+        not: null,
+      },
+      longitude: {
+        not: null,
+      },
+    },
+    include: {
+      images: true,
+      owner: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+        },
+      },
+    },
+  });
+}
+
+
 }
